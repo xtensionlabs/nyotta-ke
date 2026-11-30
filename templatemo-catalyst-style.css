@@ -670,34 +670,6 @@ img {
     overflow: hidden;
 }
 
-.cta-banner-inner::before {
-    content: '';
-    position: absolute;
-    top: -120px;
-    right: -120px;
-    width: 360px;
-    height: 360px;
-    background: var(--accent);
-    border-radius: 50%;
-    opacity: 0.08;
-    filter: blur(80px);
-    pointer-events: none;
-}
-
-.cta-banner-inner::after {
-    content: '';
-    position: absolute;
-    bottom: -80px;
-    left: -80px;
-    width: 260px;
-    height: 260px;
-    background: var(--accent);
-    border-radius: 50%;
-    opacity: 0.06;
-    filter: blur(60px);
-    pointer-events: none;
-}
-
 .cta-banner-tag {
     display: inline-flex;
     align-items: center;
@@ -1408,8 +1380,20 @@ html.modal-open { overflow: hidden; }
     }
 
     .hero {
-        padding-top: 120px;
+        padding-top: 64px;
     }
+
+    /* Hero text fills the first screen; the reviews fade in once you scroll */
+    .hero-copy {
+        min-height: calc(100vh - 104px);
+        min-height: calc(100svh - 104px);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 8px 0 48px;
+    }
+
+    .hero-dashboard { margin-top: 0; }
 
     .hero-actions {
         flex-direction: column;
@@ -1446,9 +1430,12 @@ html.modal-open { overflow: hidden; }
     }
 
     .footer-grid {
-        grid-template-columns: 1fr;
-        gap: 32px;
+        grid-template-columns: 0.8fr 1.2fr;
+        gap: 28px 20px;
+        margin-bottom: 40px;
     }
+
+    .footer-grid > div:first-child { grid-column: 1 / -1; }
 
     .footer-bottom {
         flex-direction: column;
