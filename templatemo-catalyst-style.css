@@ -320,7 +320,7 @@ img {
     max-width: 520px;
     margin: 0 auto 40px;
     line-height: 1.6;
-    font-weight: 400;
+    font-weight: 500;
 }
 
 .hero-actions {
@@ -1394,6 +1394,10 @@ html.modal-open { overflow: hidden; }
     }
 
     .hero-dashboard { margin-top: 0; }
+
+    .hero h1 { font-size: clamp(36px, 10.8vw, 52px); margin-bottom: 28px; }
+    .hero-sub { font-size: 18px; max-width: 420px; margin-bottom: 36px; text-wrap: balance; }
+    .hero-actions .btn-acid, .hero-actions .btn-ghost { width: 100%; max-width: 260px; padding: 17px 24px; font-size: 16px; }
 
     .hero-actions {
         flex-direction: column;
