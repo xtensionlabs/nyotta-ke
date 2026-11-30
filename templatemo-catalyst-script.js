@@ -1,4 +1,4 @@
-/* Nyotta Kenya - based on TemplateMo 618 The Catalyst */
+/* Hela Loan - based on TemplateMo 618 The Catalyst */
 
 const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
