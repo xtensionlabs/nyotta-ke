@@ -33,10 +33,13 @@ https://templatemo.com/tm-618-the-catalyst
     --gap:         24px;
 }
 
+@media (hover: hover) and (pointer: fine) {
+    html { scrollbar-gutter: stable; }
+}
+
 html {
     scroll-behavior: smooth;
     scroll-padding-top: 80px;
-    scrollbar-gutter: stable;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
@@ -510,10 +513,12 @@ img {
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 2px;
 }
 
 .footer-links a {
+    display: inline-block;
+    padding: 5px 0;
     font-size: 14px;
     color: var(--text-dim);
     font-weight: 500;
@@ -552,6 +557,8 @@ img {
 }
 
 .footer-bottom-links a {
+    display: inline-block;
+    padding: 10px 0;
     font-size: 13px;
     color: var(--text-dim);
     font-weight: 500;
@@ -1052,6 +1059,8 @@ html.modal-open { overflow: hidden; }
     box-shadow: 3px 3px 0 var(--accent);
 }
 
+.field input[type="range"]:focus { box-shadow: none; border-color: transparent; }
+
 .field.invalid input, .field.invalid select, .field.invalid textarea { border-color: #DC2626; }
 .field-error { display: none; font-size: 12px; font-weight: 600; color: #DC2626; }
 .field.invalid .field-error { display: block; }
@@ -1097,7 +1106,8 @@ html.modal-open { overflow: hidden; }
     color: var(--text-muted);
 }
 
-.fee-pill strong { color: var(--text); font-size: 15px; font-variant-numeric: tabular-nums; }
+.fee-pill strong {
+    white-space: nowrap; color: var(--text); font-size: 15px; font-variant-numeric: tabular-nums; }
 
 .review-list { list-style: none; background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 4px 16px; }
 
@@ -1223,8 +1233,12 @@ html.modal-open { overflow: hidden; }
     appearance: none;
     width: 100%;
     height: 6px;
-    border-radius: 100px;
-    background: var(--border);
+    padding: 11px 0;
+    box-sizing: content-box;
+    border-radius: 3px;
+    background-color: var(--border);
+    background-clip: content-box;
+    background-origin: content-box;
     outline: none;
     cursor: pointer;
 }
@@ -1385,6 +1399,9 @@ html.modal-open { overflow: hidden; }
     }
 
     .nav-links.open a {
+        display: block;
+        padding: 8px 0;
+        text-align: center;
         font-size: 20px;
         font-weight: 600;
         color: var(--text);
@@ -1448,6 +1465,17 @@ html.modal-open { overflow: hidden; }
         width: 100%;
         max-width: 300px;
     }
+}
+
+@media (max-width: 480px) {
+    .modal-sub { display: none; }
+    .modal-head { padding: 22px 20px 16px; }
+    .modal-head h2 { font-size: 22px; margin-bottom: 0; }
+    .modal-body { padding: 20px; }
+    .modal-foot { padding: 14px 20px 18px; }
+    .modal-close { top: 12px; right: 12px; }
+    .fee-pill { font-size: 12px; gap: 12px; }
+    .est-label, .loan-amount-out { margin-top: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

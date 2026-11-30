@@ -74,7 +74,7 @@ const rowFee     = document.getElementById('rowFee');
 
 function paintRange(input) {
     const pct = ((input.value - MIN_LOAN) / (MAX_LOAN - MIN_LOAN)) * 100;
-    input.style.background = `linear-gradient(to right, var(--accent) ${pct}%, var(--border) ${pct}%)`;
+    input.style.backgroundImage = `linear-gradient(to right, var(--accent) ${pct}%, var(--border) ${pct}%)`;
 }
 
 function updateEstimate() {
