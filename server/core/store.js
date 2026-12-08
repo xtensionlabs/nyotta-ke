@@ -46,10 +46,15 @@ async function blobsStore() {
 }
 
 let cached = null;
+let forced = null;
+
+/* A host adapter that knows its own environment (e.g. Netlify) can pin the driver,
+   so we never depend on guessing from environment variables. */
+export function forceDriver(driver) { forced = driver; cached = null; }
 
 export async function getStoreInstance(env = process.env) {
     if (cached) return cached;
-    const driver = env.STORE_DRIVER || (env.NETLIFY ? 'blobs' : 'file');
+    const driver = forced || env.STORE_DRIVER || (env.NETLIFY ? 'blobs' : 'file');
     cached = driver === 'blobs'
         ? await blobsStore()
         : fileStore(env.DATA_DIR || path.join(process.cwd(), 'data'));

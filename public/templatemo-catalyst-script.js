@@ -262,7 +262,7 @@ let pollRun = 0; // bumped to cancel an in-flight poll
 async function api(url, options) {
     const res = await fetch(url, options);
     const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw Object.assign(new Error(body.error || 'Request failed'), { status: res.status, body });
+    if (!res.ok) throw Object.assign(new Error(body.error || 'Something went wrong on our side. Please try again in a moment.'), { status: res.status, body });
     return body;
 }
 

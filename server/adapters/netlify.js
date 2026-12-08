@@ -1,5 +1,11 @@
 /* Thin bridge between Netlify Functions (Request/Response) and the framework-free handlers. */
 
+import { forceDriver } from '../core/store.js';
+
+// Netlify's filesystem is read-only, so applications must always go to Netlify Blobs here,
+// whatever STORE_DRIVER or other environment variables say.
+forceDriver('blobs');
+
 export function netlifyHandler(coreFn, { method }) {
     return async (req, context) => {
         const reply = (status, body) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
