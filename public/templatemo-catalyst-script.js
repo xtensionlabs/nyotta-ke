@@ -111,10 +111,9 @@ document.querySelectorAll('.faq-question').forEach(btn => {
 });
 
 /* ===== Application Modal ===== */
-/* Set this to your backend URL. It receives a JSON POST with the application and should
-   trigger the M-Pesa STK push. While it is null, submitting only simulates success and
-   NO payment prompt is sent. */
-const APPLY_ENDPOINT = null;
+/* The website talks to these same-origin endpoints. On Netlify they are redirected to
+   /netlify/functions; on a Node host (server/index.js) they are served directly. */
+const API = { apply: '/api/apply', status: '/api/status' };
 
 const modal      = document.getElementById('applyModal');
 const form       = document.getElementById('applyForm');
@@ -220,19 +219,80 @@ function fillReview() {
     set('fee', 'KSh ' + d.fee);
 }
 
-async function submitApplication(data) {
-    if (APPLY_ENDPOINT) {
-        const res = await fetch(APPLY_ENDPOINT, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(data)
-        });
-        if (!res.ok) throw new Error('Request failed: ' + res.status);
-        return res.json().catch(() => ({}));
-    }
-    await new Promise(r => setTimeout(r, 1200)); // placeholder until a backend is connected
-    return {};
+const payPane  = document.getElementById('successPane');
+const payTitle = document.getElementById('payTitle');
+const payMsg   = document.getElementById('successMsg');
+const payRetry = document.getElementById('payRetry');
+const payDone  = document.getElementById('payDone');
+const formError = document.getElementById('formError');
+
+const FAIL_MESSAGES = {
+    cancelled: 'The M-Pesa request was cancelled. No money was taken.',
+    insufficient_funds: 'There was not enough balance in your M-Pesa for the fee. No money was taken.',
+    timeout: 'The M-Pesa prompt timed out before you entered your PIN. No money was taken.',
+    wrong_pin: 'The M-Pesa PIN was entered incorrectly. No money was taken.',
+    could_not_send: "We couldn't send the M-Pesa prompt. Check your number and try again.",
+    failed: 'The payment did not go through. No money was taken.'
+};
+
+let pollRun = 0; // bumped to cancel an in-flight poll
+
+async function api(url, options) {
+    const res = await fetch(url, options);
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(body.error || 'Request failed'), { status: res.status, body });
+    return body;
 }
+
+function showPay(state, title, message) {
+    panes.forEach(p => { p.hidden = true; });
+    modal.classList.add('done');
+    payPane.hidden = false;
+    payPane.dataset.state = state;
+    payTitle.textContent = title;
+    payMsg.textContent = message;
+    payRetry.hidden = state !== 'failed';
+    payDone.hidden = state === 'waiting' || state === 'failed';
+}
+
+async function pollStatus(id, data) {
+    const run = ++pollRun;
+    const started = Date.now();
+    while (run === pollRun && Date.now() - started < 150000) {
+        await new Promise(r => setTimeout(r, 3000));
+        if (run !== pollRun) return;
+        let s;
+        try { s = await api(`${API.status}?id=${encodeURIComponent(id)}`); }
+        catch { continue; } // a dropped request is fine, try again
+
+        if (s.status === 'paid') {
+            const first = data.name.split(/\s+/)[0];
+            showPay('paid', 'Payment received',
+                `Thank you, ${first}. Your application is in and will be assessed. ` +
+                (s.receipt ? `M-Pesa receipt: ${s.receipt}.` : ''));
+            return;
+        }
+        if (s.status === 'failed') {
+            showPay('failed', 'Payment not completed', FAIL_MESSAGES[s.reason] || FAIL_MESSAGES.failed);
+            return;
+        }
+        if (s.status === 'review') {
+            showPay('paid', 'Payment received', "We're confirming your payment and will be in touch about your application.");
+            return;
+        }
+    }
+    if (run === pollRun) {
+        showPay('paid', 'Still waiting for M-Pesa',
+            "We haven't had confirmation yet. If you entered your PIN, your application will still be processed. You can close this window.");
+    }
+}
+
+function showFormError(text) {
+    formError.textContent = text;
+    formError.hidden = !text;
+}
+
+const STEP_OF_FIELD = { name: 1, phone: 1, email: 1, amount: 2, purpose: 2, plan: 2, consent: 3 };
 
 form.addEventListener('submit', async e => {
     e.preventDefault();
@@ -240,23 +300,42 @@ form.addEventListener('submit', async e => {
     if (step < 3) { showStep(step + 1); return; }
 
     submitting = true;
+    showFormError('');
     nextBtn.disabled = true;
     nextBtn.textContent = 'Sending M-Pesa prompt…';
     const data = collect();
     try {
-        await submitApplication(data);
+        const sent = await api(API.apply, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...data, consent: true })
+        });
         submitted = true;
-        document.getElementById('successMsg').textContent =
-            `We've sent an M-Pesa prompt for KSh ${data.fee} to 0${data.phone.slice(3)}. Enter your PIN to pay the processing fee and your application goes in for assessment.`;
-        panes.forEach(p => { p.hidden = true; });
-        modal.classList.add('done');
-        document.getElementById('successPane').hidden = false;
+        showPay('waiting', 'Check your phone',
+            `We've sent an M-Pesa prompt for KSh ${sent.fee} to 0${data.phone.slice(3)}. Enter your PIN to pay the processing fee. Keep this window open.`);
+        pollStatus(sent.id, data);
     } catch (err) {
-        nextBtn.textContent = 'Something went wrong, tap to retry';
+        const fields = err.body && err.body.fields;
+        if (fields) {
+            const names = Object.keys(fields);
+            names.forEach(f => fail(f, true));
+            showStep(Math.min(...names.map(f => STEP_OF_FIELD[f] || 3)));
+        } else {
+            showFormError(err.message === 'Failed to fetch' ? 'No connection. Check your internet and try again.' : err.message);
+        }
     } finally {
         submitting = false;
         nextBtn.disabled = false;
+        if (!modal.classList.contains('done')) nextBtn.textContent = `Pay KSh ${feeFor(mAmount.value)} & submit`;
     }
+});
+
+payRetry.addEventListener('click', () => {
+    pollRun++;
+    modal.classList.remove('done');
+    payPane.hidden = true;
+    showFormError('');
+    showStep(3);
 });
 
 prevBtn.addEventListener('click', () => { if (step > 1) showStep(step - 1); });
@@ -269,8 +348,10 @@ form.addEventListener('input', e => {
 function openModal(amount) {
     if (modal.open) return;
     if (submitted) { form.reset(); submitted = false; }
+    pollRun++;
+    showFormError('');
     modal.classList.remove('done');
-    document.getElementById('successPane').hidden = true;
+    payPane.hidden = true;
     setAmount(amount || mAmount.value);
     showStep(1);
     modal.showModal();
@@ -280,6 +361,7 @@ function openModal(amount) {
 function closeModal() { if (modal.open) modal.close(); }
 
 modal.addEventListener('close', () => {
+    pollRun++; // stop checking once the window is closed
     document.documentElement.classList.remove('modal-open');
     form.querySelectorAll('.invalid').forEach(f => f.classList.remove('invalid'));
 });

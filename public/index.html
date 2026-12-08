@@ -444,14 +444,20 @@
                         </label>
                         <span class="field-error">Please confirm to continue.</span>
                     </div>
+                    <p class="form-error" id="formError" role="alert" hidden></p>
                 </section>
 
                 <!-- Success -->
-                <section class="success" id="successPane" hidden>
-                    <div class="success-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-                    <h3>Check your phone</h3>
+                <section class="success" id="successPane" hidden data-state="waiting" aria-live="polite">
+                    <div class="success-mark">
+                        <svg class="icon-wait" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
+                        <svg class="icon-ok" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                        <svg class="icon-fail" viewBox="0 0 24 24" fill="none" stroke="#B91C1C" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </div>
+                    <h3 id="payTitle">Check your phone</h3>
                     <p id="successMsg"></p>
-                    <button type="button" class="btn-acid" data-close>Done</button>
+                    <button type="button" class="btn-acid" id="payRetry" hidden>Try again</button>
+                    <button type="button" class="btn-acid" id="payDone" data-close hidden>Done</button>
                 </section>
             </div>
 

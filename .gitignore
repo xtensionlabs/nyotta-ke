@@ -1,0 +1,15 @@
+# Secrets - never commit these
+.env
+.env.*
+!.env.example
+
+# Netlify local state
+.netlify/
+
+# Dependencies and OS files
+node_modules/
+.DS_Store
+Thumbs.db
+
+# Local application data (file storage driver)
+data/

@@ -1127,7 +1127,16 @@ html.modal-open { overflow: hidden; }
     justify-content: center;
 }
 
-.success-mark svg { width: 30px; height: 30px; stroke-dasharray: 30; stroke-dashoffset: 30; animation: draw 0.6s 0.2s ease forwards; }
+.success-mark svg { display: none; width: 30px; height: 30px; }
+.success[data-state="waiting"] .icon-wait { display: block; animation: spin 0.9s linear infinite; }
+.success[data-state="paid"] .icon-ok { display: block; stroke-dasharray: 30; stroke-dashoffset: 30; animation: draw 0.6s 0.2s ease forwards; }
+.success[data-state="failed"] .icon-fail { display: block; }
+.success[data-state="failed"] .success-mark { background: #FEE2E2; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.form-error { font-size: 13px; font-weight: 600; color: #DC2626; }
+.form-error[hidden] { display: none; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 
 .success h3 { font-size: 24px; font-weight: 800; letter-spacing: -0.04em; margin-bottom: 8px; }
@@ -1480,3 +1489,10 @@ html.modal-open { overflow: hidden; }
         transform: none;
     }
 }
+
+/* Keep [hidden] working on buttons that set their own display */
+.success .btn-acid[hidden],
+.success .btn-ghost[hidden] { display: none; }
+
+/* Result screens (waiting / paid / failed) don't need the tall form height */
+.modal.done { height: fit-content; }
