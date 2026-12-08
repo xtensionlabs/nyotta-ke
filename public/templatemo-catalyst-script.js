@@ -14,6 +14,10 @@ function feeFor(amount) {
 
 const fmt = n => Number(n).toLocaleString('en-KE');
 
+/* Owner-only test mode: open the site with ?test in the address to reveal a test-fee box.
+   The server only honours a test fee when the correct admin token is sent with it. */
+const testMode = new URLSearchParams(location.search).has('test');
+
 /* ===== Mobile Nav Toggle ===== */
 const navToggle = document.getElementById('navToggle');
 const navLinks  = document.getElementById('navLinks');
@@ -129,6 +133,19 @@ const mFee       = document.getElementById('mFee');
 const quick      = document.querySelectorAll('#quickAmounts button');
 
 const STEP_NAMES = ['Personal details', 'Loan details', 'Review & pay'];
+const testBox   = document.getElementById('testBox');
+const fTestFee  = document.getElementById('fTestFee');
+const fTestToken = document.getElementById('fTestToken');
+if (testMode) testBox.hidden = false;
+
+/* The fee the customer will actually be charged */
+function activeFee() {
+    if (testMode) {
+        const t = Number(fTestFee.value);
+        if (fTestFee.value !== '' && Number.isInteger(t) && t >= 1 && t <= 199) return t;
+    }
+    return feeFor(mAmount.value);
+}
 let step = 1;
 let submitting = false;
 let submitted = false;
@@ -144,12 +161,13 @@ function normalisePhone(raw) {
 function setAmount(v) {
     mAmount.value = v;
     mAmountOut.textContent = fmt(mAmount.value);
-    mFee.textContent = 'KSh ' + feeFor(mAmount.value);
+    mFee.textContent = 'KSh ' + activeFee();
     paintRange(mAmount);
     quick.forEach(b => b.classList.toggle('active', Number(b.dataset.amt) === Number(mAmount.value)));
 }
 
 mAmount.addEventListener('input', () => setAmount(mAmount.value));
+fTestFee.addEventListener('input', () => setAmount(mAmount.value));
 quick.forEach(b => b.addEventListener('click', () => setAmount(b.dataset.amt)));
 
 function showStep(n) {
@@ -160,7 +178,7 @@ function showStep(n) {
     stepPct.textContent = pct + '%';
     stepLabel.textContent = `Step ${n} of 3 · ${STEP_NAMES[n - 1]}`;
     prevBtn.hidden = n === 1;
-    nextBtn.textContent = n === 3 ? `Pay KSh ${feeFor(mAmount.value)} & submit` : 'Continue';
+    nextBtn.textContent = n === 3 ? `Pay KSh ${activeFee()} & submit` : 'Continue';
     if (n === 3) fillReview();
     const first = panes[n - 1].querySelector('input, select, textarea');
     if (first && n !== 3) setTimeout(() => first.focus({ preventScroll: true }), 50);
@@ -183,6 +201,10 @@ function validate(n) {
     if (n === 2) {
         bad = fail('purpose', val('fPurpose') === '') || bad;
         bad = fail('plan', val('fPlan').length < 10) || bad;
+        if (testMode && fTestFee.value !== '') {
+            const t = Number(fTestFee.value);
+            bad = fail('testfee', !(Number.isInteger(t) && t >= 1 && t <= 199) || fTestToken.value === '') || bad;
+        }
     }
     if (n === 3) {
         bad = fail('consent', !document.getElementById('fConsent').checked) || bad;
@@ -201,7 +223,7 @@ function collect() {
         phone: normalisePhone(val('fPhone')),
         email: val('fEmail') || null,
         amount,
-        fee: feeFor(amount),
+        fee: activeFee(),
         purpose: val('fPurpose'),
         plan: val('fPlan')
     };
@@ -292,7 +314,7 @@ function showFormError(text) {
     formError.hidden = !text;
 }
 
-const STEP_OF_FIELD = { name: 1, phone: 1, email: 1, amount: 2, purpose: 2, plan: 2, consent: 3 };
+const STEP_OF_FIELD = { name: 1, phone: 1, email: 1, amount: 2, purpose: 2, plan: 2, testFee: 2, consent: 3 };
 
 form.addEventListener('submit', async e => {
     e.preventDefault();
@@ -308,7 +330,11 @@ form.addEventListener('submit', async e => {
         const sent = await api(API.apply, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ...data, consent: true })
+            body: JSON.stringify({
+                ...data,
+                consent: true,
+                ...(testMode && fTestFee.value !== '' ? { testFee: Number(fTestFee.value), testToken: fTestToken.value } : {})
+            })
         });
         submitted = true;
         showPay('waiting', 'Check your phone',
@@ -326,7 +352,7 @@ form.addEventListener('submit', async e => {
     } finally {
         submitting = false;
         nextBtn.disabled = false;
-        if (!modal.classList.contains('done')) nextBtn.textContent = `Pay KSh ${feeFor(mAmount.value)} & submit`;
+        if (!modal.classList.contains('done')) nextBtn.textContent = `Pay KSh ${activeFee()} & submit`;
     }
 });
 

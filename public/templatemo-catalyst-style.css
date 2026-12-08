@@ -1007,6 +1007,8 @@ html.modal-open { overflow: hidden; }
 .field input[type="text"],
 .field input[type="tel"],
 .field input[type="email"],
+.field input[type="number"],
+.field input[type="password"],
 .field select,
 .field textarea {
     width: 100%;
@@ -1496,3 +1498,16 @@ html.modal-open { overflow: hidden; }
 
 /* Result screens (waiting / paid / failed) don't need the tall form height */
 .modal.done { height: fit-content; }
+
+/* Owner-only test fee (shown with ?test in the address) */
+.test-box {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+    background: #FFF8E1;
+    border: 1px dashed var(--accent);
+    border-radius: 12px;
+}
+.test-box[hidden] { display: none; }
+.test-box-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #92400E; }

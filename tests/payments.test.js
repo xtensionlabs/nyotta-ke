@@ -181,3 +181,46 @@ test('admin list needs the token and only shows paid applications by default', a
     assert.equal(ok.body.applications[0].id, id);
     assert.equal(ok.body.applications[0].receipt, 'SLK1ABC23');
 });
+
+/* ---------- test fee (owner-only) ---------- */
+test('test fee with the admin token charges the chosen amount and is flagged as a test', async () => {
+    const res = await handleApply({ body: { ...good, testFee: 5, testToken: 'admin-secret' }, ip: '1.1.1.1' });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.fee, 5);
+    assert.equal(calls.find(c => c.url.includes('processrequest')).body.Amount, 5);
+
+    // callback for KSh 5 is accepted because the stored expected fee is 5
+    const cb = callbackBody();
+    cb.Body.stkCallback.CallbackMetadata.Item[0].Value = 5;
+    await handleCallback({ body: cb });
+    const list = await handleAdminList({ headers: { authorization: 'Bearer admin-secret' }, query: {} });
+    assert.equal(list.body.applications[0].fee, 5);
+    assert.equal(list.body.applications[0].test, true);
+});
+
+test('a wrong, empty or missing token can never lower the fee', async () => {
+    for (const testToken of ['wrong', '', undefined]) {
+        const res = await handleApply({ body: { ...good, testFee: 5, testToken }, ip: '2.2.2.2' });
+        assert.equal(res.status, 403);
+    }
+    assert.equal(calls.filter(c => c.url.includes('processrequest')).length, 0);
+
+    delete process.env.ADMIN_TOKEN; // no token configured at all -> test mode is off
+    const off = await handleApply({ body: { ...good, testFee: 5, testToken: 'anything' }, ip: '3.3.3.3' });
+    assert.equal(off.status, 403);
+});
+
+test('test fee must be a whole number from 1 to 199', async () => {
+    for (const testFee of [0, -1, 200, 2.5, 'abc']) {
+        const res = await handleApply({ body: { ...good, testFee, testToken: 'admin-secret' }, ip: '4.4.4.4' });
+        assert.equal(res.status, 400, String(testFee));
+    }
+});
+
+test('normal applications are not marked as tests', async () => {
+    const res = await handleApply({ body: good, ip: '5.5.5.5' });
+    assert.equal(res.body.fee, 117);
+    await handleCallback({ body: callbackBody() });
+    const list = await handleAdminList({ headers: { authorization: 'Bearer admin-secret' }, query: {} });
+    assert.equal(list.body.applications[0].test, false);
+});

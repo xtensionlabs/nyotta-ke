@@ -22,6 +22,13 @@ const ack = { status: 200, body: { ResultCode: 0, ResultDesc: 'Accepted' } };
 const json = (status, body) => ({ status, body });
 const nowIso = () => new Date().toISOString();
 
+/* Constant-time token comparison */
+function tokenMatches(supplied, expected) {
+    const a = Buffer.from(String(supplied || ''));
+    const b = Buffer.from(String(expected || ''));
+    return a.length === b.length && a.length > 0 && crypto.timingSafeEqual(a, b);
+}
+
 /* Simple fixed-window counter. Returns true if this hit is allowed. */
 async function allow(store, key, limit, windowMs) {
     const now = Date.now();
@@ -66,6 +73,25 @@ export async function handleApply({ body, ip }) {
 
     const store = await getStoreInstance();
 
+    // Optional test fee (1-199). Only accepted together with the admin token, so the public
+    // can never choose their own fee. Wrong tokens are rate-limited to stop guessing.
+    let fee = feeFor(data.amount);
+    let isTest = false;
+    if (body && body.testFee !== undefined && body.testFee !== null && body.testFee !== '') {
+        if (!(await allow(store, `rl_tok_${ip || 'unknown'}`, 10, HOUR))) {
+            return json(429, { error: 'Too many attempts. Please wait a little while and try again.' });
+        }
+        if (!cfg.adminToken || !tokenMatches(body.testToken, cfg.adminToken)) {
+            return json(403, { error: 'Test mode is not allowed.' });
+        }
+        const t = Number(body.testFee);
+        if (!Number.isInteger(t) || t < 1 || t > 199) {
+            return json(400, { error: 'Test fee must be a whole number from 1 to 199.' });
+        }
+        fee = t;
+        isTest = true;
+    }
+
     // Stop people using the form to spam M-Pesa prompts onto other people's phones
     const okIp = await allow(store, `rl_ip_${ip || 'unknown'}`, 8, HOUR);
     const okPhone = await allow(store, `rl_phone_${data.phone}`, 4, HOUR);
@@ -82,7 +108,8 @@ export async function handleApply({ body, ip }) {
         phone: data.phone,
         email: data.email,
         amount: data.amount,
-        fee: feeFor(data.amount),
+        fee,
+        test: isTest,
         purpose: data.purpose,
         plan: data.plan,
         payment: {}
@@ -201,9 +228,7 @@ export async function handleAdminList({ headers, query }) {
     if (!cfg.adminToken) return json(503, { error: 'Admin access is not configured.' });
 
     const supplied = String((headers && (headers.authorization || headers.Authorization)) || '').replace(/^Bearer\s+/i, '');
-    const a = Buffer.from(supplied);
-    const b = Buffer.from(cfg.adminToken);
-    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return json(401, { error: 'Unauthorized.' });
+    if (!tokenMatches(supplied, cfg.adminToken)) return json(401, { error: 'Unauthorized.' });
 
     const wanted = (query && query.status) || 'paid'; // paid | pending_payment | failed | review | all
     const store = await getStoreInstance();
@@ -215,7 +240,7 @@ export async function handleAdminList({ headers, query }) {
         rows.push({
             id: rec.id, createdAt: rec.createdAt, status: rec.status,
             name: rec.name, phone: rec.phone, email: rec.email,
-            amount: rec.amount, fee: rec.fee, purpose: rec.purpose, plan: rec.plan,
+            amount: rec.amount, fee: rec.fee, test: !!rec.test, purpose: rec.purpose, plan: rec.plan,
             receipt: rec.payment.receipt || null, paidAt: rec.payment.paidAt || null
         });
     }

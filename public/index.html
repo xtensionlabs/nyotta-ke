@@ -407,6 +407,19 @@
                         <button type="button" data-amt="100000">100K</button>
                     </div>
                     <div class="fee-pill"><span>Processing fee, paid by M-Pesa on submit</span><strong id="mFee">KSh 144</strong></div>
+                    <div class="test-box" id="testBox" hidden>
+                        <p class="test-box-title">Test mode (owner only)</p>
+                        <div class="field" data-field="testfee">
+                            <label for="fTestFee">Test fee (KSh, 1 to 199)</label>
+                            <input type="number" id="fTestFee" min="1" max="199" step="1" inputmode="numeric" placeholder="e.g. 5" autocomplete="off">
+                            <span class="field-error">Enter a whole number from 1 to 199 and the admin token.</span>
+                        </div>
+                        <div class="field">
+                            <label for="fTestToken">Admin token</label>
+                            <input type="password" id="fTestToken" autocomplete="off" placeholder="Required to use a test fee">
+                            <span class="hint">Leave both empty to be charged the normal fee.</span>
+                        </div>
+                    </div>
                     <div class="field" data-field="purpose">
                         <label for="fPurpose">Purpose of the loan</label>
                         <select id="fPurpose" name="purpose">
