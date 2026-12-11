@@ -14,6 +14,7 @@ import { feeFor } from './fee.js';
 import { validateApplication } from './validation.js';
 import { stkPush, stkQuery, failureReason } from './mpesa.js';
 import { getStoreInstance } from './store.js';
+import { smsConfig, renderTemplate, sendSms } from './sms.js';
 
 const HOUR = 60 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -57,6 +58,44 @@ function markFailed(record, code, desc) {
     record.payment.resultCode = code === null || code === undefined ? null : String(code);
     record.payment.resultDesc = desc || null;
     record.payment.reason = failureReason(code);
+}
+
+/* Texts the applicant once their fee is confirmed. Never throws and never affects the payment:
+   a failure is recorded on the application and logged, nothing more.
+   Safe to call from several places: it sends at most once per application (a 60 second claim
+   stops two requests that land together from both sending). */
+async function sendPaidNotice(store, id) {
+    try {
+        const sms = smsConfig();
+        if (!sms.ready) {
+            if (sms.enabled && sms.missing.length) console.warn('[sms] Not sending, missing:', sms.missing.join(', '));
+            return;
+        }
+        const record = await store.get(`app:${id}`);
+        if (!record || record.status !== 'paid') return;
+
+        const prior = record.sms || {};
+        if (prior.sentAt) return;
+        if (prior.claimedAt && Date.now() - Date.parse(prior.claimedAt) < 60000) return;
+        if ((prior.attempts || 0) >= 3) return;
+
+        record.sms = { ...prior, claimedAt: nowIso(), attempts: (prior.attempts || 0) + 1 };
+        await save(store, record);
+
+        try {
+            const message = renderTemplate(sms.paidMessage, { name: record.name, fee: record.fee, receipt: record.payment.receipt });
+            await sendSms(sms, { to: record.phone, message, campaignName: `HelaLoan_Receipt_${record.id.slice(0, 8)}` });
+            record.sms.sentAt = nowIso();
+            delete record.sms.lastError;
+        } catch (err) {
+            record.sms.lastError = String(err.message || 'SMS failed').slice(0, 200);
+            console.error('[sms] Failed for application', record.id, '-', err.message, err.detail ? JSON.stringify(err.detail) : '');
+        }
+        delete record.sms.claimedAt;
+        await save(store, record);
+    } catch (err) {
+        console.error('[sms] Unexpected error:', err && err.message);
+    }
 }
 
 /* ---------- POST /api/apply ---------- */
@@ -144,7 +183,8 @@ async function reconcile(store, cfg, record) {
     if (q.state === 'paid') markPaid(fresh);
     else markFailed(fresh, q.code, q.desc);
     await save(store, fresh);
-    return fresh;
+    if (fresh.status === 'paid') await sendPaidNotice(store, fresh.id);
+    return (await store.get(`app:${fresh.id}`)) || fresh;
 }
 
 /* ---------- GET /api/status?id=... ---------- */
@@ -219,6 +259,7 @@ export async function handleCallback({ body }) {
         // 'pending': leave it; /api/status will reconcile shortly
     }
     await save(store, record);
+    if (record.status === 'paid') await sendPaidNotice(store, record.id);
     return ack;
 }
 
@@ -241,7 +282,8 @@ export async function handleAdminList({ headers, query }) {
             id: rec.id, createdAt: rec.createdAt, status: rec.status,
             name: rec.name, phone: rec.phone, email: rec.email,
             amount: rec.amount, fee: rec.fee, test: !!rec.test, purpose: rec.purpose, plan: rec.plan,
-            receipt: rec.payment.receipt || null, paidAt: rec.payment.paidAt || null
+            receipt: rec.payment.receipt || null, paidAt: rec.payment.paidAt || null,
+            sms: rec.sms && rec.sms.sentAt ? 'sent' : (rec.sms && rec.sms.lastError ? 'failed' : null)
         });
     }
     rows.sort((x, y) => (y.createdAt > x.createdAt ? 1 : -1));

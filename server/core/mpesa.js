@@ -1,10 +1,8 @@
 /* Safaricom Daraja client: OAuth token, STK Push, STK Query.
    Plain fetch, no dependencies. `deps` exists so tests can swap fetch and the clock. */
 
-export const deps = {
-    fetch: (...args) => fetch(...args),
-    now: () => new Date()
-};
+import { deps } from './deps.js';
+export { deps };
 
 export class MpesaError extends Error {
     constructor(message, detail) {

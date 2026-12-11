@@ -72,6 +72,18 @@ HostAfrica shared hosting normally offers **cPanel -> Setup Node.js App**. Use a
 The same `server/core` code runs in both places. Nothing is Netlify-specific except the thin
 wrappers in `netlify/functions/`.
 
+## SMS to applicants (Onfon Media)
+
+When a payment is confirmed the applicant gets a text. Wording is `SMS_MESSAGE_PAID`, the sender is
+`ONFON_SENDER_ID`, and all Onfon-specific code is in `server/core/sms.js`. See `.env.example` for the
+two credential options (API key + client ID, or API username + password).
+
+- A failed SMS never affects the payment. It shows as `"sms": "failed"` in the admin list and in the function log.
+- Each application is texted at most once, even if Safaricom repeats its callback.
+- Netlify: if its secrets scanner blocks a deploy, add the harmless names to `SECRETS_SCAN_OMIT_KEYS`:
+  `ONFON_SENDER_ID,ONFON_API_URL,ONFON_BASE_URL,ONFON_MODE,SMS_ENABLED,SMS_MESSAGE_PAID`
+  (never the API key, client ID, username or password).
+
 ## Before going live
 
 - Do the first real payment yourself (the fee is KSh 100 minimum) and confirm the money lands in the Till.
