@@ -283,7 +283,8 @@ export async function handleAdminList({ headers, query }) {
             name: rec.name, phone: rec.phone, email: rec.email,
             amount: rec.amount, fee: rec.fee, test: !!rec.test, purpose: rec.purpose, plan: rec.plan,
             receipt: rec.payment.receipt || null, paidAt: rec.payment.paidAt || null,
-            sms: rec.sms && rec.sms.sentAt ? 'sent' : (rec.sms && rec.sms.lastError ? 'failed' : null)
+            sms: rec.sms && rec.sms.sentAt ? 'sent' : (rec.sms && rec.sms.lastError ? 'failed' : null),
+            smsError: rec.sms && !rec.sms.sentAt && rec.sms.lastError ? rec.sms.lastError : undefined
         });
     }
     rows.sort((x, y) => (y.createdAt > x.createdAt ? 1 : -1));
