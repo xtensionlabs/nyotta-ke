@@ -96,8 +96,14 @@ async function sendLegacy(cfg, { to, message }) {
             MessageParameters: [{ Number: to, Text: message }]
         })
     });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new SmsError(`The SMS service refused the message (HTTP ${res.status}).`, { status: res.status, body: data });
+    const raw = await res.text().catch(() => '');
+    let data = {};
+    try { data = JSON.parse(raw); } catch { /* not JSON */ }
+    if (!res.ok) {
+        // Onfon's own reply is what says why, so keep a short piece of it (it never contains our credentials)
+        const why = raw.replace(/\s+/g, ' ').slice(0, 120);
+        throw new SmsError(`The SMS service refused the message (HTTP ${res.status})${why ? ': ' + why : ''}.`, { status: res.status, body: data });
+    }
 
     // Onfon can answer HTTP 200 with an error code inside, so check both levels
     if (data.ErrorCode !== undefined && !isZero(data.ErrorCode)) {
