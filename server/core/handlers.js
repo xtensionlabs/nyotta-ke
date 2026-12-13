@@ -117,10 +117,11 @@ export async function handleApply({ body, ip }) {
     let fee = feeFor(data.amount);
     let isTest = false;
     if (body && body.testFee !== undefined && body.testFee !== null && body.testFee !== '') {
-        if (!(await allow(store, `rl_tok_${ip || 'unknown'}`, 10, HOUR))) {
-            return json(429, { error: 'Too many attempts. Please wait a little while and try again.' });
-        }
         if (!cfg.adminToken || !tokenMatches(body.testToken, cfg.adminToken)) {
+            // Only wrong guesses count against the limit; the real owner is never locked out
+            if (!(await allow(store, `rl_tok_${ip || 'unknown'}`, 10, HOUR))) {
+                return json(429, { error: 'Too many attempts. Please wait a little while and try again.' });
+            }
             return json(403, { error: 'Test mode is not allowed.' });
         }
         const t = Number(body.testFee);
@@ -132,10 +133,13 @@ export async function handleApply({ body, ip }) {
     }
 
     // Stop people using the form to spam M-Pesa prompts onto other people's phones
-    const okIp = await allow(store, `rl_ip_${ip || 'unknown'}`, 8, HOUR);
-    const okPhone = await allow(store, `rl_phone_${data.phone}`, 4, HOUR);
-    if (!okIp || !okPhone) {
-        return json(429, { error: 'Too many attempts. Please wait a little while and try again.' });
+    // (skipped for the owner's token-verified test payments)
+    if (!isTest) {
+        const okIp = await allow(store, `rl_ip_${ip || 'unknown'}`, 8, HOUR);
+        const okPhone = await allow(store, `rl_phone_${data.phone}`, 4, HOUR);
+        if (!okIp || !okPhone) {
+            return json(429, { error: 'Too many attempts. Please wait a little while and try again.' });
+        }
     }
 
     const record = {
