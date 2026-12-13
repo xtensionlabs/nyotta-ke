@@ -17,7 +17,7 @@ const good = {
 let smsCalls;    // every request our code sent to "Onfon"
 let smsAnswer;   // what the fake Onfon replies with
 
-const reply = (status, data) => ({ ok: status < 400, status, json: async () => data });
+const reply = (status, data) => ({ ok: status < 400, status, json: async () => data, text: async () => JSON.stringify(data) });
 
 function mockWorld() {
     smsCalls = [];
