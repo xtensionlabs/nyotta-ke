@@ -88,7 +88,7 @@ async function sendPaidNotice(store, id) {
             record.sms.sentAt = nowIso();
             delete record.sms.lastError;
         } catch (err) {
-            record.sms.lastError = String(err.message || 'SMS failed').slice(0, 200);
+            record.sms.lastError = String(err.message || 'SMS failed').slice(0, 700);
             console.error('[sms] Failed for application', record.id, '-', err.message, err.detail ? JSON.stringify(err.detail) : '');
         }
         delete record.sms.claimedAt;

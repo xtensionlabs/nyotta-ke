@@ -101,7 +101,7 @@ async function sendLegacy(cfg, { to, message }) {
     try { data = JSON.parse(raw); } catch { /* not JSON */ }
     if (!res.ok) {
         // Onfon's own reply is what says why, so keep a short piece of it (it never contains our credentials)
-        const why = raw.replace(/\s+/g, ' ').slice(0, 120);
+        const why = raw.replace(/\s+/g, ' ').slice(0, 600);
         throw new SmsError(`The SMS service refused the message (HTTP ${res.status})${why ? ': ' + why : ''}.`, { status: res.status, body: data });
     }
 
