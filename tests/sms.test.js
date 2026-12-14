@@ -175,3 +175,15 @@ test('a failed or cancelled payment sends no SMS', async () => {
     assert.equal((await handleStatus({ query: { id } })).body.status, 'failed');
     assert.equal(smsCalls.length, 0);
 });
+
+test('when SMS is not configured the admin list says why instead of staying blank', async () => {
+    await handleApply({ body: good, ip: '1.1.1.1' });
+    delete process.env.ONFON_CLIENT_ID;
+    await handleCallback({ body: callbackBody() });
+
+    assert.equal(smsCalls.length, 0);
+    const row = (await admin()).body.applications[0];
+    assert.equal(row.status, 'paid');
+    assert.equal(row.sms, 'skipped');
+    assert.match(row.smsError, /ONFON_CLIENT_ID/);
+});

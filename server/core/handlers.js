@@ -67,18 +67,25 @@ function markFailed(record, code, desc) {
 async function sendPaidNotice(store, id) {
     try {
         const sms = smsConfig();
-        if (!sms.ready) {
-            if (sms.enabled && sms.missing.length) console.warn('[sms] Not sending, missing:', sms.missing.join(', '));
-            return;
-        }
         const record = await store.get(`app:${id}`);
         if (!record || record.status !== 'paid') return;
-
         const prior = record.sms || {};
+
+        if (!sms.ready) {
+            // Leave a visible note on the application so the admin list can say why no text went out
+            const why = !sms.enabled ? 'SMS_ENABLED is false' : `not configured: ${sms.missing.join(', ')}`;
+            if (sms.enabled) console.warn('[sms] Not sending,', why);
+            if (!prior.sentAt && prior.skipped !== why) {
+                record.sms = { ...prior, skipped: why };
+                await save(store, record);
+            }
+            return;
+        }
         if (prior.sentAt) return;
         if (prior.claimedAt && Date.now() - Date.parse(prior.claimedAt) < 60000) return;
         if ((prior.attempts || 0) >= 3) return;
 
+        delete prior.skipped;
         record.sms = { ...prior, claimedAt: nowIso(), attempts: (prior.attempts || 0) + 1 };
         await save(store, record);
 
@@ -96,6 +103,16 @@ async function sendPaidNotice(store, id) {
     } catch (err) {
         console.error('[sms] Unexpected error:', err && err.message);
     }
+}
+
+/* What the admin list shows for an application's text message. */
+function smsState(s) {
+    if (!s) return null;
+    if (s.sentAt) return 'sent';
+    if (s.lastError) return 'failed';
+    if (s.claimedAt) return 'in progress or interrupted';
+    if (s.skipped) return 'skipped';
+    return null;
 }
 
 /* ---------- POST /api/apply ---------- */
@@ -287,8 +304,9 @@ export async function handleAdminList({ headers, query }) {
             name: rec.name, phone: rec.phone, email: rec.email,
             amount: rec.amount, fee: rec.fee, test: !!rec.test, purpose: rec.purpose, plan: rec.plan,
             receipt: rec.payment.receipt || null, paidAt: rec.payment.paidAt || null,
-            sms: rec.sms && rec.sms.sentAt ? 'sent' : (rec.sms && rec.sms.lastError ? 'failed' : null),
-            smsError: rec.sms && !rec.sms.sentAt && rec.sms.lastError ? rec.sms.lastError : undefined
+            sms: smsState(rec.sms),
+            smsError: rec.sms && !rec.sms.sentAt ? (rec.sms.lastError || rec.sms.skipped || undefined) : undefined,
+            smsAttempts: rec.sms && rec.sms.attempts ? rec.sms.attempts : undefined
         });
     }
     rows.sort((x, y) => (y.createdAt > x.createdAt ? 1 : -1));
