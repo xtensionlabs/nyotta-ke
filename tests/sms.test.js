@@ -98,7 +98,7 @@ test('confirmed payment sends one SMS in the legacy API format', async () => {
     assert.equal(sent.SenderId, 'HELALOAN');
     assert.equal(sent.MessageParameters.length, 1);
     assert.equal(sent.MessageParameters[0].Number, '254719123127');
-    assert.match(sent.MessageParameters[0].Text, /Hi Wakhungu,.*KSh 117.*SLK1ABC23/);
+    assert.match(sent.MessageParameters[0].Text, /Congratulations Wakhungu,.*KSh 25,000.*KSh 117.*SLK1ABC23/);
     assert.equal((await handleStatus({ query: { id } })).body.status, 'paid');
     assert.equal((await admin()).body.applications[0].sms, 'sent');
 });
@@ -186,4 +186,10 @@ test('when SMS is not configured the admin list says why instead of staying blan
     assert.equal(row.status, 'paid');
     assert.equal(row.sms, 'skipped');
     assert.match(row.smsError, /ONFON_CLIENT_ID/);
+});
+
+test('message template can include the loan amount with thousands separators', () => {
+    assert.equal(
+        renderTemplate('Hi {name}, application of KSh {amount}.', { name: 'Ann Wanjiru', fee: 100, receipt: 'X', amount: 50000 }),
+        'Hi Ann, application of KSh 50,000.');
 });

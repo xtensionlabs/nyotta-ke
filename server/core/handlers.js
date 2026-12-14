@@ -90,7 +90,7 @@ async function sendPaidNotice(store, id) {
         await save(store, record);
 
         try {
-            const message = renderTemplate(sms.paidMessage, { name: record.name, fee: record.fee, receipt: record.payment.receipt });
+            const message = renderTemplate(sms.paidMessage, { name: record.name, fee: record.fee, amount: record.amount, receipt: record.payment.receipt });
             await sendSms(sms, { to: record.phone, message, campaignName: `HelaLoan_Receipt_${record.id.slice(0, 8)}` });
             record.sms.sentAt = nowIso();
             delete record.sms.lastError;

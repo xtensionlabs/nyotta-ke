@@ -11,7 +11,7 @@
 import { deps } from './deps.js';
 
 const DEFAULT_PAID_MESSAGE =
-    'Hi {name}, we have received your Hela Loan application and your KSh {fee} fee (M-Pesa ref {receipt}). We will update you within 48 hours.';
+    'Congratulations {name}, we have received your Hela Loan application of KSh {amount} and your KSh {fee} fee (M-Pesa ref {receipt}). We will update you within 48 hours. Thank you for choosing Hela Loan!';
 
 const DEFAULT_LEGACY_URL = 'https://api.onfonmedia.co.ke/v1/sms/SendBulkSMS';
 const DEFAULT_PORTAL_BASE = 'https://apis.onfonmedia.co.ke';
@@ -61,10 +61,12 @@ export function smsConfig(env = process.env) {
 }
 
 /* Fills {name} {fee} {receipt}. If there is no receipt, the whole "(M-Pesa ref )" part is dropped. */
-export function renderTemplate(template, { name, fee, receipt }) {
+export function renderTemplate(template, { name, fee, receipt, amount }) {
     const first = String(name || '').trim().split(/\s+/)[0].slice(0, 20) || 'there';
+    const loan = amount ? Number(amount).toLocaleString('en-US') : '';
     return String(template)
         .replaceAll('{name}', first)
+        .replaceAll('{amount}', loan)
         .replaceAll('{fee}', String(fee))
         .replaceAll('{receipt}', receipt || '')
         .replace(/\s*\(\s*M-?Pesa ref\s*\)/i, '')
