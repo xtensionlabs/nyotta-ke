@@ -49,18 +49,18 @@ beforeEach(() => {
 const callbackBody = (over = {}) => ({
     Body: { stkCallback: {
         MerchantRequestID: 'mr-1', CheckoutRequestID: 'ws_CO_1', ResultCode: 0, ResultDesc: 'ok',
-        CallbackMetadata: { Item: [{ Name: 'Amount', Value: 117 }, { Name: 'MpesaReceiptNumber', Value: 'SLK1ABC23' }] },
+        CallbackMetadata: { Item: [{ Name: 'Amount', Value: 99 }, { Name: 'MpesaReceiptNumber', Value: 'SLK1ABC23' }] },
         ...over
     } }
 });
 
 /* ---------- pure helpers ---------- */
-test('fee runs from 100 to a 199 cap', () => {
-    assert.equal(feeFor(10000), 100);
-    assert.equal(feeFor(100000), 199);
-    assert.equal(feeFor(500000), 199);
-    assert.equal(feeFor(50000), 144);
-    assert.equal(feeFor(25000), 117);
+test('fee is a flat 99 whatever the amount', () => {
+    assert.equal(feeFor(10000), 99);
+    assert.equal(feeFor(100000), 99);
+    assert.equal(feeFor(500000), 99);
+    assert.equal(feeFor(50000), 99);
+    assert.equal(feeFor(25000), 99);
 });
 
 test('Daraja timestamp is East Africa Time and password is base64(shortcode+passkey+timestamp)', () => {
@@ -90,7 +90,7 @@ test('apply sends a correct Till STK push using the server-computed fee', async 
     assert.equal('checkoutRequestId' in res.body, false); // never exposed to the browser
 
     const push = calls.find(c => c.url.includes('processrequest')).body;
-    assert.equal(push.Amount, 117);
+    assert.equal(push.Amount, 99);
     assert.equal(push.TransactionType, 'CustomerBuyGoodsOnline');
     assert.equal(push.BusinessShortCode, '174379');
     assert.equal(push.PartyB, '5551234');
@@ -219,7 +219,7 @@ test('test fee must be a whole number from 1 to 199', async () => {
 
 test('normal applications are not marked as tests', async () => {
     const res = await handleApply({ body: good, ip: '5.5.5.5' });
-    assert.equal(res.body.fee, 117);
+    assert.equal(res.body.fee, 99);
     await handleCallback({ body: callbackBody() });
     const list = await handleAdminList({ headers: { authorization: 'Bearer admin-secret' }, query: {} });
     assert.equal(list.body.applications[0].test, false);

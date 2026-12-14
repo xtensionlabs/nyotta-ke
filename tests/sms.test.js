@@ -53,7 +53,7 @@ beforeEach(() => {
 const callbackBody = (code = 0) => ({
     Body: { stkCallback: {
         MerchantRequestID: 'mr-1', CheckoutRequestID: 'ws_CO_1', ResultCode: code, ResultDesc: code ? 'cancelled' : 'ok',
-        ...(code === 0 ? { CallbackMetadata: { Item: [{ Name: 'Amount', Value: 117 }, { Name: 'MpesaReceiptNumber', Value: 'SLK1ABC23' }] } } : {})
+        ...(code === 0 ? { CallbackMetadata: { Item: [{ Name: 'Amount', Value: 99 }, { Name: 'MpesaReceiptNumber', Value: 'SLK1ABC23' }] } } : {})
     } }
 });
 
@@ -98,7 +98,7 @@ test('confirmed payment sends one SMS in the legacy API format', async () => {
     assert.equal(sent.SenderId, 'HELALOAN');
     assert.equal(sent.MessageParameters.length, 1);
     assert.equal(sent.MessageParameters[0].Number, '254719123127');
-    assert.match(sent.MessageParameters[0].Text, /Congratulations Wakhungu,.*KSh 25,000.*KSh 117.*SLK1ABC23/);
+    assert.match(sent.MessageParameters[0].Text, /Congratulations Wakhungu,.*KSh 25,000.*KSh 99.*SLK1ABC23/);
     assert.equal((await handleStatus({ query: { id } })).body.status, 'paid');
     assert.equal((await admin()).body.applications[0].sms, 'sent');
 });

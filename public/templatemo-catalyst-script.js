@@ -6,10 +6,9 @@ const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').mat
 const MIN_LOAN = 10000;
 const MAX_LOAN = 100000;
 
-/* Indicative processing fee: KSh 100 at the lowest loan, rising evenly to a cap of KSh 199. */
-function feeFor(amount) {
-    const a = Math.min(MAX_LOAN, Math.max(MIN_LOAN, Number(amount) || MIN_LOAN));
-    return Math.min(199, Math.round(100 + ((a - MIN_LOAN) / (MAX_LOAN - MIN_LOAN)) * 99));
+/* Processing fee: one flat amount whatever the loan. Must match server/core/fee.js. */
+function feeFor() {
+    return 99;
 }
 
 const fmt = n => Number(n).toLocaleString('en-KE');

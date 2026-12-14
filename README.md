@@ -21,7 +21,7 @@ tests/                  `npm test` - payment logic tested against a fake Safaric
 4. The server double-checks the result with Safaricom (**STK Query**) before marking the application paid.
 5. The browser polls `GET /api/status` and shows paid / failed.
 
-Fee: KSh 100 at KSh 10,000, rising evenly to a KSh 199 cap at KSh 100,000.
+Fee: a flat KSh 99 whatever the loan amount.
 The fee formula lives in two places that must match: `server/core/fee.js` and `feeFor()` in
 `public/templatemo-catalyst-script.js`. The server's version is the one that is charged.
 
@@ -86,6 +86,6 @@ two credential options (API key + client ID, or API username + password).
 
 ## Before going live
 
-- Do the first real payment yourself (the fee is KSh 100 minimum) and confirm the money lands in the Till.
+- Do the first real payment yourself (the fee is KSh 99) and confirm the money lands in the Till.
 - Confirm with Safaricom that the Paybill credentials may be used for Till (Buy Goods) STK pushes.
 - Applications are only stored, not emailed. Check `/api/admin/applications` or ask for email alerts to be added.
