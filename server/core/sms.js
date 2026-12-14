@@ -11,7 +11,7 @@
 import { deps } from './deps.js';
 
 const DEFAULT_PAID_MESSAGE =
-    'Congratulations {name}, we have received your Hela Loan application of KSh {amount} and your KSh {fee} fee (M-Pesa ref {receipt}). We will update you within 48 hours. Thank you for choosing Hela Loan!';
+    'Congratulations {name}, we have received your Hela Loan application of KSh {amount} and your KSh {fee} fee (M-Pesa ref {receipt}). We will update you within 48 hours.';
 
 const DEFAULT_LEGACY_URL = 'https://api.onfonmedia.co.ke/v1/sms/SendBulkSMS';
 const DEFAULT_PORTAL_BASE = 'https://apis.onfonmedia.co.ke';
