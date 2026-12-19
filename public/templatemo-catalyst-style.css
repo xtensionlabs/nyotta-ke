@@ -1511,3 +1511,6 @@ html.modal-open { overflow: hidden; }
 }
 .test-box[hidden] { display: none; }
 .test-box-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #92400E; }
+
+/* Hide the Netlify badge that gets injected into the page */
+#nl-badge-frame, iframe[id*="nl-badge"] { display: none !important; }
