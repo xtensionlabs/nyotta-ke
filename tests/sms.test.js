@@ -44,7 +44,8 @@ beforeEach(() => {
         ADMIN_TOKEN: 'admin-secret', STORE_DRIVER: 'file',
         DATA_DIR: mkdtempSync(path.join(os.tmpdir(), 'hela-sms-')),
         // legacy credentials by default
-        ONFON_API_KEY: 'key-123', ONFON_CLIENT_ID: 'client-9', ONFON_SENDER_ID: 'HELALOAN'
+        ONFON_API_KEY: 'key-123', ONFON_CLIENT_ID: 'client-9', ONFON_SENDER_ID: 'HELALOAN',
+        SMS_LOCK_WAIT_MS: '0'
     });
     resetStoreCache();
     mockWorld();
@@ -192,4 +193,22 @@ test('message template can include the loan amount with thousands separators', (
     assert.equal(
         renderTemplate('Hi {name}, application of KSh {amount}.', { name: 'Ann Wanjiru', fee: 100, receipt: 'X', amount: 50000 }),
         'Hi Ann, application of KSh 50,000.');
+});
+
+test('requests landing at the same moment still send exactly one SMS', async () => {
+    process.env.SMS_LOCK_WAIT_MS = '80';
+    const { body: { id } } = await handleApply({ body: good, ip: '1.1.1.1' });
+    const orig = deps.fetch;
+    deps.fetch = async (url, opts) => {
+        if (String(url).includes('onfonmedia')) await new Promise(r => setTimeout(r, 40)); // a slow send, so the others overlap it
+        return orig(url, opts);
+    };
+    await Promise.all([
+        handleCallback({ body: callbackBody() }),
+        handleCallback({ body: callbackBody() }),
+        handleStatus({ query: { id } }),
+        handleStatus({ query: { id } })
+    ]);
+    assert.equal(smsCalls.length, 1);
+    assert.equal((await admin()).body.applications[0].sms, 'sent');
 });

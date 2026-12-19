@@ -5,6 +5,7 @@
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 
 const safe = key => key.replace(/[^a-zA-Z0-9._-]/g, '_');
 
@@ -18,9 +19,21 @@ function fileStore(dir) {
         async set(key, value) {
             await fs.mkdir(dir, { recursive: true });
             const target = fileFor(key);
-            const tmp = target + '.' + process.pid + '.tmp';
+            // Unique per write: two saves of the same record at once must not share a temp file
+            const tmp = target + '.' + process.pid + '.' + crypto.randomUUID().slice(0, 8) + '.tmp';
             await fs.writeFile(tmp, JSON.stringify(value));
-            await fs.rename(tmp, target); // atomic replace, no half-written files
+            // Atomic replace, no half-written files. Windows can briefly refuse the rename while another
+            // write to the same file is landing, so retry a few times.
+            for (let attempt = 0; ; attempt++) {
+                try { await fs.rename(tmp, target); return; }
+                catch (e) {
+                    if (attempt >= 6 || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) {
+                        await fs.unlink(tmp).catch(() => {});
+                        throw e;
+                    }
+                    await new Promise(r => setTimeout(r, 10 * (attempt + 1)));
+                }
+            }
         },
         async list(prefix) {
             try {

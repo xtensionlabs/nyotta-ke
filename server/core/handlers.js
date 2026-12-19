@@ -60,6 +60,9 @@ function markFailed(record, code, desc) {
     record.payment.reason = failureReason(code);
 }
 
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const LOCK_WAIT_MS = () => (process.env.SMS_LOCK_WAIT_MS !== undefined ? Number(process.env.SMS_LOCK_WAIT_MS) : 700);
+
 /* Texts the applicant once their fee is confirmed. Never throws and never affects the payment:
    a failure is recorded on the application and logged, nothing more.
    Safe to call from several places: it sends at most once per application (a 60 second claim
@@ -85,6 +88,18 @@ async function sendPaidNotice(store, id) {
         if (prior.claimedAt && Date.now() - Date.parse(prior.claimedAt) < 60000) return;
         if ((prior.attempts || 0) >= 3) return;
 
+        // Only one request may send. The record itself can't arbitrate (two requests can both read
+        // "not sent" and both write), so contenders write a token to a lock key, wait a moment and
+        // read it back: they all see the same last write, so exactly one finds its own token.
+        const lockKey = `smslock_${id}`;
+        const held = await store.get(lockKey);
+        if (held && (held.done || Date.now() - held.at < 120000)) return;
+        const token = crypto.randomUUID();
+        await store.set(lockKey, { token, at: Date.now() });
+        await sleep(LOCK_WAIT_MS());
+        const won = await store.get(lockKey);
+        if (!won || won.token !== token) return;
+
         delete prior.skipped;
         record.sms = { ...prior, claimedAt: nowIso(), attempts: (prior.attempts || 0) + 1 };
         await save(store, record);
@@ -94,7 +109,9 @@ async function sendPaidNotice(store, id) {
             await sendSms(sms, { to: record.phone, message, campaignName: `HelaLoan_Receipt_${record.id.slice(0, 8)}` });
             record.sms.sentAt = nowIso();
             delete record.sms.lastError;
+            await store.set(lockKey, { token, at: Date.now(), done: true }); // never send again
         } catch (err) {
+            await store.set(lockKey, { token, at: 0 }).catch(() => {}); // failed: free the lock so a retry can run
             record.sms.lastError = String(err.message || 'SMS failed').slice(0, 700);
             console.error('[sms] Failed for application', record.id, '-', err.message, err.detail ? JSON.stringify(err.detail) : '');
         }
