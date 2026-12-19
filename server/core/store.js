@@ -34,7 +34,9 @@ function fileStore(dir) {
 
 async function blobsStore() {
     const { getStore } = await import('@netlify/blobs');
-    const s = getStore('hela-loan');
+    // Strong consistency: by default a read can return a copy from before the last write, which made
+    // the "payment confirmed" step miss its own just-saved result and skip the SMS.
+    const s = getStore({ name: 'hela-loan', consistency: 'strong' });
     return {
         get: key => s.get(key, { type: 'json' }),
         set: (key, value) => s.setJSON(key, value),
