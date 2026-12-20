@@ -39,11 +39,6 @@ export function validateApplication(input) {
     const purpose = str(body.purpose, 60);
     if (!PURPOSES.includes(purpose)) fields.purpose = 'Pick what the loan is for.';
 
-    const plan = str(body.plan, 500);
-    if (plan.length < 10) fields.plan = 'Tell us a little more (at least 10 characters).';
-
-    if (body.consent !== true) fields.consent = 'Please confirm to continue.';
-
     if (Object.keys(fields).length) return { ok: false, fields };
-    return { ok: true, data: { name, phone, email: email || null, amount, purpose, plan } };
+    return { ok: true, data: { name, phone, email: email || null, amount, purpose } };
 }

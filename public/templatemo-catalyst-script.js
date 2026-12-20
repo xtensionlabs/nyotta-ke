@@ -199,14 +199,10 @@ function validate(n) {
     }
     if (n === 2) {
         bad = fail('purpose', val('fPurpose') === '') || bad;
-        bad = fail('plan', val('fPlan').length < 10) || bad;
         if (testMode && fTestFee.value !== '') {
             const t = Number(fTestFee.value);
             bad = fail('testfee', !(Number.isInteger(t) && t >= 1 && t <= 199) || fTestToken.value === '') || bad;
         }
-    }
-    if (n === 3) {
-        bad = fail('consent', !document.getElementById('fConsent').checked) || bad;
     }
     if (bad) {
         const firstBad = panes[n - 1].querySelector('.invalid input, .invalid select, .invalid textarea');
@@ -223,8 +219,7 @@ function collect() {
         email: val('fEmail') || null,
         amount,
         fee: activeFee(),
-        purpose: val('fPurpose'),
-        plan: val('fPlan')
+        purpose: val('fPurpose')
     };
 }
 
@@ -235,7 +230,6 @@ function fillReview() {
     set('phone', '0' + d.phone.slice(3));
     set('email', d.email || '—');
     set('purpose', d.purpose);
-    set('plan', d.plan.length > 80 ? d.plan.slice(0, 80) + '…' : d.plan);
     set('amount', 'KSh ' + fmt(d.amount));
     set('fee', 'KSh ' + d.fee);
 }
@@ -313,7 +307,7 @@ function showFormError(text) {
     formError.hidden = !text;
 }
 
-const STEP_OF_FIELD = { name: 1, phone: 1, email: 1, amount: 2, purpose: 2, plan: 2, testFee: 2, consent: 3 };
+const STEP_OF_FIELD = { name: 1, phone: 1, email: 1, amount: 2, purpose: 2, testFee: 2 };
 
 form.addEventListener('submit', async e => {
     e.preventDefault();
@@ -331,7 +325,6 @@ form.addEventListener('submit', async e => {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 ...data,
-                consent: true,
                 ...(testMode && fTestFee.value !== '' ? { testFee: Number(fTestFee.value), testToken: fTestToken.value } : {})
             })
         });

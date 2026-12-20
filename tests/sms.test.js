@@ -11,7 +11,7 @@ import { handleApply, handleStatus, handleCallback, handleAdminList } from '../s
 
 const good = {
     name: 'Wakhungu Mwangi', phone: '0719123127', email: '', amount: 25000,
-    purpose: 'Business / entrepreneurship', plan: 'Buy stock for my shop.', consent: true
+    purpose: 'Business / entrepreneurship'
 };
 
 let smsCalls;    // every request our code sent to "Onfon"

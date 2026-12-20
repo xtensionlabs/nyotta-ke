@@ -12,7 +12,7 @@ import { handleApply, handleStatus, handleCallback, handleAdminList } from '../s
 
 const good = {
     name: 'Wakhungu Mwangi', phone: '0719123127', email: '', amount: 25000,
-    purpose: 'Business / entrepreneurship', plan: 'Buy stock for my shop.', consent: true
+    purpose: 'Business / entrepreneurship'
 };
 
 let calls;       // every request our code sent to "Safaricom"
@@ -77,9 +77,9 @@ test('phone numbers are normalised, bad ones rejected', () => {
 
 test('validation catches bad input', () => {
     assert.equal(validateApplication(good).ok, true);
-    const bad = validateApplication({ ...good, name: 'Wakhungu', amount: 5000, purpose: 'Gambling', plan: 'x', consent: false });
+    const bad = validateApplication({ ...good, name: 'Wakhungu', amount: 5000, purpose: 'Gambling' });
     assert.equal(bad.ok, false);
-    for (const f of ['name', 'amount', 'purpose', 'plan', 'consent']) assert.ok(bad.fields[f], f);
+    for (const f of ['name', 'amount', 'purpose']) assert.ok(bad.fields[f], f);
 });
 
 /* ---------- full payment flow ---------- */

@@ -1099,9 +1099,6 @@ html.modal-open { overflow: hidden; }
 .review-list li strong { color: var(--text); font-weight: 600; text-align: right; overflow-wrap: anywhere; }
 .review-list li.total strong { font-weight: 800; }
 
-.consent { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--text-muted); line-height: 1.5; cursor: pointer; }
-.consent input { width: 18px; height: 18px; margin-top: 1px; accent-color: #111; flex-shrink: 0; }
-.field.invalid .consent { color: #DC2626; }
 
 .modal-foot {
     display: flex;

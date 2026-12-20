@@ -188,7 +188,6 @@ export async function handleApply({ body, ip }) {
         fee,
         test: isTest,
         purpose: data.purpose,
-        plan: data.plan,
         payment: {}
     };
 
@@ -319,7 +318,7 @@ export async function handleAdminList({ headers, query }) {
         rows.push({
             id: rec.id, createdAt: rec.createdAt, status: rec.status,
             name: rec.name, phone: rec.phone, email: rec.email,
-            amount: rec.amount, fee: rec.fee, test: !!rec.test, purpose: rec.purpose, plan: rec.plan,
+            amount: rec.amount, fee: rec.fee, test: !!rec.test, purpose: rec.purpose,
             receipt: rec.payment.receipt || null, paidAt: rec.payment.paidAt || null,
             sms: smsState(rec.sms),
             smsError: rec.sms && !rec.sms.sentAt ? (rec.sms.lastError || rec.sms.skipped || undefined) : undefined,
